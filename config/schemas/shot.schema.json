@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shot",
+  "type": "object",
+  "required": ["schema_version", "id", "order", "status", "action", "duration_s", "versions", "history"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+    "order": {"type": "integer", "minimum": 1},
+    "scene": {"type": ["string", "null"]},
+    "status": {"enum": ["DRAFT", "GENERATED", "REVIEW_REQUIRED", "APPROVED", "REJECTED"]},
+    "action": {"type": "string", "minLength": 1},
+    "camera": {"type": "string"},
+    "duration_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 120},
+    "characters": {"type": "array", "items": {"type": "string"}},
+    "environment": {"type": ["string", "null"]},
+    "dialogue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["character", "line"],
+        "additionalProperties": false,
+        "properties": {"character": {"type": "string"}, "line": {"type": "string", "minLength": 1}}
+      }
+    },
+    "negative_prompt": {"type": "string"},
+    "seed": {"type": ["integer", "null"]},
+    "provider": {"type": ["string", "null"]},
+    "current_version": {"type": ["integer", "null"], "minimum": 1},
+    "approved_version": {"type": ["integer", "null"], "minimum": 1},
+    "versions": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+    "history": {"type": "array", "items": {"type": "object"}}
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "APPROVED"}}}, "then": {"properties": {"approved_version": {"type": "integer"}}, "required": ["approved_version"]}}
+  ]
+}

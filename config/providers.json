@@ -1,0 +1,59 @@
+{
+  "policy": {
+    "free_only": true,
+    "_comment": "free: allowed when enabled. free_tier: also needs user_approval. paid: always refused while free_only is true. Only the user may change this."
+  },
+  "defaults": {"video": "placeholder", "speech": "flite"},
+  "providers": {
+    "placeholder": {
+      "adapter": "providers.placeholder:PlaceholderVideo", "enabled": true, "cost_class": "free",
+      "cost": "Free", "limits": "None", "auth": "None", "runs_on": "cloud or local",
+      "notes": "Draws a labelled test card. It tests the system. It is not AI video."
+    },
+    "manual_import": {
+      "adapter": "providers.manual_import:ManualImport", "enabled": true, "cost_class": "free",
+      "cost": "Free", "limits": "None", "auth": "None", "runs_on": "cloud or local",
+      "notes": "Brings in a clip or still that the user made in any tool. It goes through the same review."
+    },
+    "flite": {
+      "adapter": "providers.flite_speech:FliteSpeech", "enabled": true, "cost_class": "free",
+      "cost": "Free", "limits": "English only, robotic", "auth": "None", "runs_on": "cloud or local, if FFmpeg has libflite",
+      "notes": "Draft voices for timing. Replace for final quality."
+    },
+    "comfyui": {
+      "adapter": "providers.comfyui:ComfyUI", "enabled": false, "cost_class": "free",
+      "cost": "Free software; your hardware and electricity", "limits": "Your GPU memory", "auth": "None on your own machine", "runs_on": "local computer with a GPU",
+      "options": {"workflow": "workflows/comfyui/workflow_api.json", "timeout_s": 3600},
+      "notes": "Needs ComfyUI, a multi-gigabyte model (ask first) and an exported API workflow."
+    },
+    "kokoro": {
+      "adapter": null, "enabled": false, "cost_class": "free",
+      "cost": "Free, Apache-2.0 weights", "limits": "No Arabic", "auth": "None", "runs_on": "cloud CPU or local",
+      "notes": "Roughly 330 MB download. Adapter not written yet."
+    },
+    "kaggle": {
+      "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,
+      "cost": "Free quota", "limits": "About 30 GPU hours a week", "auth": "Kaggle account, phone verification, API token", "runs_on": "external"
+    },
+    "huggingface_zerogpu": {
+      "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,
+      "cost": "Free quota", "limits": "5 GPU minutes a day on a free account", "auth": "Hugging Face account and token", "runs_on": "external"
+    },
+    "pollinations": {
+      "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,
+      "cost": "One free image model; the rest use a balance", "limits": "768x768 images with a logo, 1 request per 45 s (third-party report)", "auth": "None for the free image model", "runs_on": "external"
+    },
+    "gemini_speech": {
+      "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,
+      "cost": "Free tier for Flash TTS", "limits": "Rate limited", "auth": "Google API key", "runs_on": "external"
+    },
+    "higgsfield": {
+      "adapter": null, "enabled": false, "cost_class": "paid", "user_approval": null,
+      "cost": "Spends credits", "limits": "Credit balance of the account", "auth": "Account; the Claude connector is read-only", "runs_on": "external"
+    },
+    "gemini_image_and_veo": {
+      "adapter": null, "enabled": false, "cost_class": "paid", "user_approval": null,
+      "cost": "Paid per image or second", "limits": "No free tier for image models", "auth": "Google API key with billing", "runs_on": "external"
+    }
+  }
+}

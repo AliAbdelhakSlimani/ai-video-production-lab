@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Character",
+  "type": "object",
+  "required": ["schema_version", "id", "name", "description"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+    "name": {"type": "string", "minLength": 1},
+    "description": {"type": "string", "minLength": 1, "description": "Fixed visual description, repeated in every prompt for consistency."},
+    "reference_images": {"type": "array", "items": {"type": "string"}},
+    "voice": {
+      "type": ["object", "null"],
+      "required": ["voice_id"],
+      "additionalProperties": false,
+      "properties": {
+        "voice_id": {"type": "string"},
+        "language": {"type": "string"},
+        "provider": {"type": "string", "description": "Overrides the default speech provider."},
+        "consent_note": {"type": "string", "description": "Required in practice if the voice imitates a real person."}
+      }
+    },
+    "notes": {"type": "string"}
+  }
+}

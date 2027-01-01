@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {"step": "concept", "who": "agent"},
+    {"step": "script", "who": "agent"},
+    {"step": "storyboard", "who": "agent", "needs": "characters and environments"},
+    {"step": "plan", "who": "agent"},
+    {"step": "generate", "who": "agent", "repeat": "one shot at a time"},
+    {"step": "review", "who": "USER", "blocks_everything_until_answered": true},
+    {"step": "assemble", "who": "agent", "needs": "every shot APPROVED"}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Episode",
+  "type": "object",
+  "required": ["schema_version", "id", "title", "format", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"$ref": "#/$defs/slug"},
+    "title": {"type": "string", "minLength": 1},
+    "created_at": {"type": "string"},
+    "style": {"type": ["string", "null"], "description": "Visual style added to every prompt. No style is assumed."},
+    "format": {
+      "type": "object",
+      "required": ["width", "height", "fps"],
+      "additionalProperties": false,
+      "properties": {
+        "width": {"type": "integer", "minimum": 64, "multipleOf": 2},
+        "height": {"type": "integer", "minimum": 64, "multipleOf": 2},
+        "fps": {"type": "integer", "minimum": 1, "maximum": 120}
+      }
+    },
+    "providers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {"video": {"type": "string"}, "speech": {"type": "string"}}
+    }
+  },
+  "$defs": {"slug": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"}}
+}

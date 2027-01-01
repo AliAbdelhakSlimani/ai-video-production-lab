@@ -66,7 +66,7 @@ None of these is connected to the system.
 
 | Service | Cost | Limits | Sign-in |
 |---|---|---|---|
-| [Kaggle notebooks](https://www.kaggle.com/docs/efficient-gpu-usage.md) | Free | **Not allowed for this work.** See [gpu-strategy.md](gpu-strategy.md) | Account and phone check |
+| [Kaggle notebooks](https://www.kaggle.com/docs/efficient-gpu-usage.md) | Free | **Against its rules for this work.** See [gpu-strategy.md](gpu-strategy.md) | Account and phone check |
 | [Hugging Face ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu) | Free | 5 GPU minutes a day on a free account, and 3 runs a day per staff in April 2026 | Account |
 | [Google Colab](https://research.google.com/colaboratory/faq.html) | Free | GPU not guaranteed. Free use through a web interface such as ComfyUI can be cut off | Google account |
 | [Pollinations](https://agentdeals.dev/vendor/pollinations-ai) | One free image model | 768×768 with a logo, one request per 45 s, per a third-party report | None for that model |

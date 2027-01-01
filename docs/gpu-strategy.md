@@ -7,13 +7,13 @@ Researched on 2027-01-01. Nothing has been downloaded, no account created and no
 1. **Prototype on Hugging Face ZeroGPU.** It is free, needs no card or model download, and already hosts suitable models. Its limits are small: 5 GPU minutes a day and, by the last staff statement found, 3 runs a day. That suits a prototype, not an episode.
 2. **Use your own PC for production if its GPU has 8 GB or more.** It is the only free option here without a quota. The PC has not been checked yet.
 3. **If the PC is not suitable, use a Google Colab notebook that you start yourself.** It is free, but Google publishes no quota and does not guarantee a GPU.
-4. **Do not use Kaggle for this.** Its rules exclude it.
+4. **Do not use Kaggle for this.** Its rules and staff statements are against it.
 
 No free service found here supports steady, unattended episode production.
 
 ## Kaggle
 
-It works technically, but this use is not allowed.
+It works technically, but Kaggle's rules and staff statements are against this use.
 
 | Topic | Finding |
 |---|---|
@@ -36,7 +36,7 @@ A private test might go unnoticed, but a production pipeline would put your acco
 | [Hugging Face ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu) | 48 GB share of an RTX Pro 6000 | 5 min a day. [3 runs a day](https://discuss.huggingface.co/t/free-account-zerogpu-quota-issue/175180) per staff in April 2026 | Free account | **Prototype** |
 | Your PC | Unknown | Unlimited | A suitable GPU | **Production, if it fits** |
 | [Google Colab free](https://research.google.com/colaboratory/faq.html) | T4, 16 GB, when available | Not published. 12 h maximum session | Google account | **Fallback** |
-| Kaggle | 2 × T4 | About 30 h a week | Account and phone | Not allowed for this |
+| Kaggle | 2 × T4 | About 30 h a week | Account and phone | Against its rules |
 | [Modal](https://modal.com/pricing.md) | T4 to A100 and above | $30 of use a month, about 50 T4 hours | [A payment card](https://www.techtipseasy.com/modal-free-gpu-hours/) | Against your rule unless you decide otherwise. Extra use is billed unless a budget is set |
 | [Paperspace free](https://fastero.com/blog/free-gpu) | M4000, 8 GB | Queue, 6 h sessions | Account | GPU too old for current ComfyUI requirements |
 | [Lightning AI](https://fastero.com/blog/kaggle-alternatives) | None free since December 2026 | None | | Ruled out |
@@ -63,7 +63,7 @@ FLUX.2 klein **9B** has a non-commercial licence, so it is excluded.
 
 | Model | Licence | Download | GPU memory | Speed | Quality |
 |---|---|---|---|---|---|
-| **[Wan 2.2 14B image-to-video, 4 to 6 steps](https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster)** | Apache 2.0 ([base](https://github.com/flumente/Wan2.2), [speed-up](https://huggingface.co/lightx2v/Wan2.1-I2V-14B-480P-StepDistill-CfgDistill-Lightx2v)) | **None on ZeroGPU.** At home: 28.6 GB for the two model parts, plus encoder and VAE | 48 GB on ZeroGPU | 46 to 51 GPU seconds reserved per clip | Strongest here. 832×480, 16 fps, up to 5 s |
+| **[Wan 2.2 14B image-to-video, 4 to 6 steps](https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster)** | Apache 2.0 ([base](https://docs.comfy.org/tutorials/video/wan/wan2_2), [speed-up](https://huggingface.co/lightx2v/Wan2.1-I2V-14B-480P-StepDistill-CfgDistill-Lightx2v)) | **None on ZeroGPU.** At home: 28.6 GB for the two model parts, plus encoder and VAE | 48 GB on ZeroGPU | 46 to 51 GPU seconds reserved per clip | Strongest here. 832×480, 16 fps, up to 5 s |
 | **[Wan 2.2 5B](https://docs.comfy.org/tutorials/video/wan/wan2_2)** | Apache 2.0 | [10](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/tree/main/split_files/diffusion_models) + [6.74](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/tree/main/split_files/text_encoders) + [1.41](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/tree/main/split_files/vae) = **18.2 GB** | 8 GB with offloading | [25 to 35 min](https://aifilm.shorttalesforyou.com/wan-2-2-comfyui-kaggle-free-ai-video/) per 5 s clip on a T4, per one user | 1280×704, 24 fps. More errors in motion than 14B is likely |
 | [Wan 2.2 5B Turbo, 4 steps](https://huggingface.co/hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF) | Apache 2.0 on that page. The [original page](https://huggingface.co/quanhaol/Wan2.2-TI2V-5B-Turbo) states none | 3.44 to 5.4 + 6.74 + 1.41 = **11.6 to 13.6 GB** | 8 GB or less | 5 to 10 min on a T4 (*estimate*) | Faster, simpler motion likely |
 | [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5) | Free below $10M yearly revenue. Not a standard open licence | [21.5 GB](https://vdf.ai/blog/best-local-video-generation-models/) for the main file | 32 GB listed minimum | Not measured | Sound and picture together. Too large for a T4 |

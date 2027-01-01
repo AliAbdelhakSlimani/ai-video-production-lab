@@ -34,7 +34,7 @@
     "kaggle": {
       "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,
       "cost": "Free quota", "limits": "About 30 GPU hours a week, long queues", "auth": "Kaggle account, phone verification, API token", "runs_on": "external",
-      "notes": "Do not use. Kaggle's rules exclude this work. See docs/gpu-strategy.md"
+      "notes": "Do not use. Kaggle's rules and staff statements are against this work. See docs/gpu-strategy.md"
     },
     "huggingface_zerogpu": {
       "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,

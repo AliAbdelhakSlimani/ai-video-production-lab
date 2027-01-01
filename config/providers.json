@@ -33,11 +33,13 @@
     },
     "kaggle": {
       "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,
-      "cost": "Free quota", "limits": "About 30 GPU hours a week", "auth": "Kaggle account, phone verification, API token", "runs_on": "external"
+      "cost": "Free quota", "limits": "About 30 GPU hours a week, long queues", "auth": "Kaggle account, phone verification, API token", "runs_on": "external",
+      "notes": "Do not use. Kaggle's rules exclude this work. See docs/gpu-strategy.md"
     },
     "huggingface_zerogpu": {
       "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,
-      "cost": "Free quota", "limits": "5 GPU minutes a day on a free account", "auth": "Hugging Face account and token", "runs_on": "external"
+      "cost": "Free quota", "limits": "5 GPU minutes a day; 3 runs a day per staff in April 2026", "auth": "Hugging Face account and token", "runs_on": "external",
+      "notes": "Recommended for the prototype. See docs/gpu-strategy.md"
     },
     "pollinations": {
       "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,

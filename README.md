@@ -18,6 +18,7 @@ python -m videolab next pilot         # what to do next
 | [docs/architecture.md](docs/architecture.md) | How the modules fit together |
 | [docs/setup.md](docs/setup.md) | Installing, configuring and making an episode |
 | [docs/providers.md](docs/providers.md) | Adding or replacing a generation tool |
+| [docs/gpu-strategy.md](docs/gpu-strategy.md) | Free GPU options and the prototype plan |
 | [docs/test-plan.md](docs/test-plan.md) | What is tested and what is not |
 | [docs/pending-approvals.md](docs/pending-approvals.md) | Decisions that are yours |
 

@@ -5,6 +5,7 @@ change to the library does not silently change an episode in progress.
 """
 from pathlib import Path
 
+from . import privacy
 from .errors import LabError
 from .store import check_slug, read_json, validate, write_json
 
@@ -12,12 +13,15 @@ FOLDER = {"character": "characters", "environment": "environments"}
 
 
 def _check_refs(root, data):
+    known = None
     for ref in data.get("reference_images", []):
         p = (Path(root) / ref).resolve()
         if not p.is_relative_to(Path(root).resolve()):
             raise LabError(f"Reference image {ref} must be inside the project")
         if not p.is_file():
             raise LabError(f"Reference image not found: {ref}")
+        known = privacy.known_media(root) if known is None else known
+        privacy.refuse_unapproved(p, known)
 
 
 def add(root, kind, data, episode=None, replace=False):

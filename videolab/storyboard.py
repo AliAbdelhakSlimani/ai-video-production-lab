@@ -1,10 +1,10 @@
 """Module E: storyboard, shot planning and prompts."""
-from . import library, story
+from . import library, references, story
 from .errors import ApprovalError, LabError
 from .store import check_slug, now, read_json, write_json
 
 EDITABLE = {"action", "camera", "duration_s", "characters", "environment", "dialogue",
-            "negative_prompt", "seed", "provider", "order", "scene"}
+            "negative_prompt", "seed", "provider", "order", "scene", "start_image_from", "in_final"}
 
 
 def draft_storyboard(ep, default_duration=5):
@@ -47,6 +47,8 @@ def add_shot(ep, shot_id, order, action, duration_s, **fields):
     unknown = set(fields) - EDITABLE
     if unknown:
         raise LabError(f"Unknown shot fields: {', '.join(sorted(unknown))}")
+    if shot_id.startswith("ref-"):
+        raise LabError("Ids that start with ref- are for reference images")
     if ep.path("shot_list", check_slug(shot_id, "shot id") + ".json").exists():
         raise LabError(f"Shot {shot_id} already exists")
     shot = {"schema_version": 1, "id": shot_id, "order": order, "status": "DRAFT",
@@ -60,7 +62,8 @@ def add_shot(ep, shot_id, order, action, duration_s, **fields):
 
 def edit_shot(ep, shot_id, **changes):
     shot = ep.shot(shot_id)
-    if shot["status"] not in ("DRAFT", "REJECTED"):
+    # in_final only says if an approved shot is placed in the video, so it can change at any time.
+    if shot["status"] not in ("DRAFT", "REJECTED") and set(changes) != {"in_final"}:
         raise ApprovalError(f"{shot_id} is {shot['status']}. Only DRAFT or REJECTED shots can be edited.")
     unknown = set(changes) - EDITABLE
     if unknown:
@@ -80,6 +83,10 @@ def _check_links(ep, shot):
         library.load(ep, "character", d["character"])
     if shot.get("environment"):
         library.load(ep, "environment", shot["environment"])
+    if shot.get("start_image_from"):
+        if shot["start_image_from"] == shot["id"]:
+            raise LabError("A shot cannot start from itself")
+        ep.shot(shot["start_image_from"])
 
 
 def build_prompt(ep, shot):
@@ -88,13 +95,13 @@ def build_prompt(ep, shot):
     for c in shot.get("characters", []):
         data = library.load(ep, "character", c)
         parts.append(f"{data['name']}: {data['description']}")
-        refs += data.get("reference_images", [])
+        refs += data.get("reference_images", []) + references.approved_for(ep, "character", c)
     if shot.get("environment"):
         env = library.load(ep, "environment", shot["environment"])
         parts.append(f"Setting: {env['description']}")
         if env.get("lighting"):
             parts.append(f"Lighting: {env['lighting']}")
-        refs += env.get("reference_images", [])
+        refs += env.get("reference_images", []) + references.approved_for(ep, "environment", shot["environment"])
     if shot.get("camera"):
         parts.append(f"Camera: {shot['camera']}")
     if ep.data.get("style"):

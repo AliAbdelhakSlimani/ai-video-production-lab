@@ -12,7 +12,8 @@ def assemble(ep, music=None, music_db=-20.0, approved_only=False):
     """approved_only makes a preview that skips shots that are not approved yet."""
     enc = project_config(ep.root)["encode"]
     with lock(ep.dir):
-        shots = ep.shots()
+        every = ep.shots()
+        shots = [s for s in every if s.get("in_final", True)]
         if not shots:
             raise LabError("This episode has no shots")
         pending = [s for s in shots if s["status"] != "APPROVED"]
@@ -48,6 +49,7 @@ def assemble(ep, music=None, music_db=-20.0, approved_only=False):
             tmp.unlink(missing_ok=True)
         manifest = {"file": out.name, "kind": kind, "made_at": now(), "sha256": sha256(out), "check": probe(out),
                     "music": music and {"file": str(music), "sha256": sha256(music), "volume_db": music_db},
+                    "left_out": [s["id"] for s in every if s not in shots],
                     "skipped": [s["id"] for s in pending],
                     "shots": [{"id": s["id"], "version": s["approved_version"], "sha256": sha256(c)} for s, c in clips]}
         write_json(ep.path("final", name + ".json"), manifest)

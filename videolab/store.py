@@ -14,6 +14,7 @@ import jsonschema
 from .errors import LabError
 
 CODE_ROOT = Path(__file__).resolve().parent.parent
+STILLS = {".png", ".jpg", ".jpeg", ".webp"}
 SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 
 
@@ -75,14 +76,17 @@ def validate(kind, data):
 
 @contextlib.contextmanager
 def lock(directory):
-    """One writer per episode. Works on Linux, macOS and Windows."""
+    """One writer per folder. Works on Linux, macOS and Windows."""
     path = Path(directory) / ".episode.lock"
     try:
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
-        owner = path.read_text(encoding="utf-8", errors="replace").strip()
+        try:
+            owner = path.read_text(encoding="utf-8", errors="replace").strip()
+        except OSError:  # released in this very moment
+            owner = "just released, try again"
         raise LabError(
-            f"Episode is in use ({owner}). If that process is gone, remove {path}"
+            f"{Path(directory).name} is in use ({owner}). If that process is gone, remove {path}"
         ) from None
     try:
         os.write(fd, f"pid {os.getpid()} on {socket.gethostname()} since {now()}".encode())

@@ -38,7 +38,22 @@ def get(root, name, kind):
     gate(name, entry, policy, provider_class.cost_class)
     if provider_class.kind != kind:
         raise LabError(f"{name} makes {provider_class.kind}, not {kind}")
-    return provider_class(entry.get("options"))
+    provider = provider_class(entry.get("options"))
+    provider.root = root
+    return provider
+
+
+def probe(root, name):
+    """Connection test for a provider that may still be disabled. It can only call check()."""
+    entry = load_config(root)["providers"].get(name)
+    if not entry or not entry.get("adapter"):
+        raise LabError(f"{name!r} has no adapter to test")
+    module, cls = entry["adapter"].split(":")
+    provider = getattr(importlib.import_module(module), cls)(entry.get("options"))
+    provider.root = root
+    ready, message = provider.check()
+    return {"name": name, "enabled": entry["enabled"], "approved": bool(entry.get("user_approval")),
+            "ready": ready, "status": message}
 
 
 def report(root):

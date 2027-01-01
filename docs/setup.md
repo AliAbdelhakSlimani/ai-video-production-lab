@@ -74,6 +74,18 @@ To use a clip or still made in another tool:
 $L generate pilot s001 --provider manual_import --source clip.mp4 --source-note "tool and licence"
 ```
 
+## Reference images and clips from stills
+
+```bash
+$L reference pilot ref-hero --character hero --view "Full body, plain background"
+$L generate  pilot ref-hero           # reviewed with approve and reject, like a shot
+$L edit pilot s002 '{"start_image_from": "s001"}'   # s002 starts from the approved still of s001
+$L edit pilot s001 '{"in_final": false}'            # s001 stays out of the final video
+```
+
+A shot waits until every active reference of its characters and place is approved. `{"active": false}` retires a draft or rejected one.
+Once approved, a reference is used in every later shot with that character or place.
+
 ## Keep media safe
 
 Git does not store media, and cloud disks are temporary.

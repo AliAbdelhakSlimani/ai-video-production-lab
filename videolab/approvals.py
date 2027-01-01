@@ -5,7 +5,7 @@ the file after approval makes it unusable.
 """
 from .errors import ApprovalError
 from .runtime import event, probe
-from .store import lock, now, read_json, sha256, write_json
+from .store import STILLS, lock, now, read_json, sha256, write_json
 
 
 def _records_path(ep, shot_id):
@@ -18,17 +18,17 @@ def records(ep, shot_id):
 
 
 def waiting(ep):
-    return [s for s in ep.shots() if s["status"] in ("GENERATED", "REVIEW_REQUIRED")]
+    return [s for s in ep.references() + ep.shots() if s["status"] in ("GENERATED", "REVIEW_REQUIRED")]
 
 
 def decide(ep, shot_id, version, decision, user, words, reason=""):
-    """Record the user's own decision about one version of one shot."""
+    """Record the user's own decision about one version of one shot or reference image."""
     if decision not in ("APPROVED", "REJECTED"):
         raise ApprovalError("The decision must be APPROVED or REJECTED")
     if not user.strip() or not words.strip():
         raise ApprovalError("Record who decided and their exact words. Nobody can decide for the user.")
     with lock(ep.dir):
-        shot = ep.shot(shot_id)
+        shot = ep.item(shot_id)
         allowed = ("REVIEW_REQUIRED",) if decision == "APPROVED" else ("REVIEW_REQUIRED", "APPROVED")
         if shot["status"] not in allowed:
             raise ApprovalError(f"{shot_id} is {shot['status']}, so it cannot become {decision}")
@@ -38,20 +38,42 @@ def decide(ep, shot_id, version, decision, user, words, reason=""):
         clip = ep.version_dir(shot_id, version) / meta["file"]
         if decision == "APPROVED" and (not clip.is_file() or sha256(clip) != meta["sha256"]):
             raise ApprovalError(f"{shot_id} v{version}: the file is missing or changed since it was generated")
+        raw = ep.version_dir(shot_id, version) / meta["raw_file"]
+        if decision == "APPROVED" and meta.get("raw_sha256") and (not raw.is_file() or sha256(raw) != meta["raw_sha256"]):
+            raise ApprovalError(f"{shot_id} v{version}: the original is missing or changed since it was generated")
         record = {"at": now(), "version": version, "decision": decision, "sha256": meta["sha256"],
+                  "raw_sha256": meta.get("raw_sha256"),
                   "by": user, "words": words, "reason": reason}
         # The record goes first: a crash here leaves the shot unapproved, never approved without proof.
         write_json(_records_path(ep, shot_id), {"shot": shot_id, "decisions": records(ep, shot_id) + [record]})
         shot["status"] = decision
         shot["approved_version"] = version if decision == "APPROVED" else None
         shot["history"].append({"at": record["at"], "event": decision.lower(), "status": decision, "version": version})
-        ep.save_shot(shot)
+        ep.save_item(shot)
     event(ep.root, "decision", episode=ep.id, shot=shot_id, version=version, decision=decision)
     return shot
 
 
 def approved_clip(ep, shot):
-    """The approved file, or an error. Assembly gets its clips only from here."""
+    """The approved file, or an error. Assembly and reference images come only from here."""
+    return _approved(ep, shot)[0]
+
+
+def approved_still(ep, shot):
+    """The original picture behind an approved still shot, unchanged since approval."""
+    _, record, meta = _approved(ep, shot)
+    sid, version = shot["id"], shot["approved_version"]
+    raw = ep.version_dir(sid, version) / meta["raw_file"]
+    if raw.suffix.lower() not in STILLS:
+        raise ApprovalError(f"{sid} v{version} is a video, not a still, so a clip cannot start from it")
+    if not record.get("raw_sha256"):
+        raise ApprovalError(f"{sid} v{version} was approved before originals were recorded. Generate it again.")
+    if not raw.is_file() or sha256(raw) != record["raw_sha256"]:
+        raise ApprovalError(f"{sid} v{version}: the original still is missing or is not the one that was approved")
+    return raw
+
+
+def _approved(ep, shot):
     sid, version = shot["id"], shot.get("approved_version")
     if shot["status"] != "APPROVED" or not version:
         raise ApprovalError(f"{sid} is {shot['status']}, not APPROVED")
@@ -64,7 +86,7 @@ def approved_clip(ep, shot):
         raise ApprovalError(f"{sid} v{version}: the approved file is missing. Restore it from your media backup.")
     if sha256(clip) != last["sha256"]:
         raise ApprovalError(f"{sid} v{version}: the file is not the one that was approved")
-    return clip
+    return clip, last, meta
 
 
 def technical_check(clip, expected_s, config):

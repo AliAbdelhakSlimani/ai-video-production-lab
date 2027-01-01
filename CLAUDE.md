@@ -7,4 +7,6 @@
 5. Ask before downloading anything over 1 GB, and give its size.
 6. Do not reuse material from the user's earlier video projects. Do not assume a visual style or Blender.
 7. Keep keys in `.env`. Keep media out of Git, and run `backup` after generating, because cloud disks are temporary.
-8. `python -m videolab next EPISODE` says what comes next. Run `python -m pytest` after code changes.
+8. Rules 1 to 3 cover generated reference images too. Use `allow-upload` only with the user's own words about that file.
+9. Hugging Face: never ask for the token, never repeat an accepted job, never edit `quota/` by hand, and commit `quota/` after each run.
+10. `python -m videolab next EPISODE` says what comes next. Run `python -m pytest` after code changes.

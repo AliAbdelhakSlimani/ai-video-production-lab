@@ -36,10 +36,25 @@
       "cost": "Free quota", "limits": "About 30 GPU hours a week, long queues", "auth": "Kaggle account, phone verification, API token", "runs_on": "external",
       "notes": "Do not use. Kaggle's rules and staff statements are against this work. See docs/gpu-strategy.md"
     },
-    "huggingface_zerogpu": {
-      "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,
-      "cost": "Free quota", "limits": "5 GPU minutes a day; 3 runs a day per staff in April 2026", "auth": "Hugging Face account and token", "runs_on": "external",
-      "notes": "Recommended for the prototype. See docs/gpu-strategy.md"
+    "huggingface_image": {
+      "adapter": "providers.huggingface:KleinImage", "enabled": false, "cost_class": "free_tier", "user_approval": null,
+      "cost": "Free quota. A free account cannot be charged", "limits": "Official: 5 GPU minutes a day. Unverified: 3 runs a day", "auth": "Hugging Face token, saved as Network secrets", "runs_on": "external",
+      "options": {
+        "space": "black-forest-labs/FLUX.2-klein-4B", "host": "https://black-forest-labs-flux-2-klein-4b.hf.space",
+        "endpoint": "/infer", "model": "black-forest-labs/FLUX.2-klein-4B",
+        "reviewed_sha": "bedd29c27d6a6aa1af5f48ed7e3207043ed62534", "quota": "huggingface", "timeout_s": 900
+      },
+      "notes": "Stills and reference images. Prompts and images also go to Black Forest Labs for moderation. See docs/huggingface.md"
+    },
+    "huggingface_video": {
+      "adapter": "providers.huggingface:WanClip", "enabled": false, "cost_class": "free_tier", "user_approval": null,
+      "cost": "Free quota. A free account cannot be charged", "limits": "Shared with huggingface_image", "auth": "Same token", "runs_on": "external",
+      "options": {
+        "space": "zerogpu-aoti/wan2-2-fp8da-aoti-faster", "host": "https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space",
+        "endpoint": "/generate_video", "model": "Wan-AI/Wan2.2-I2V-A14B-Diffusers",
+        "reviewed_sha": "1ff7432a88d7827eb787ef10c15cbc5c85c841a2", "quota": "huggingface", "steps": 6, "timeout_s": 900
+      },
+      "notes": "Clips of up to 5 s from an approved still. See docs/huggingface.md"
     },
     "pollinations": {
       "adapter": null, "enabled": false, "cost_class": "free_tier", "user_approval": null,

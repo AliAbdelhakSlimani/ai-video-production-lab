@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reference image",
+  "type": "object",
+  "required": ["schema_version", "id", "kind", "of", "view", "status", "versions", "history"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^ref-[a-z0-9][a-z0-9_-]{0,59}$"},
+    "kind": {"enum": ["character", "environment"]},
+    "of": {"type": "string", "description": "Id of the character or environment it shows."},
+    "view": {"type": "string", "minLength": 1, "description": "What this picture should show. Goes first in the prompt."},
+    "active": {"type": "boolean", "description": "False stops shots from waiting for it or using it."},
+    "status": {"enum": ["DRAFT", "GENERATED", "REVIEW_REQUIRED", "APPROVED", "REJECTED"]},
+    "negative_prompt": {"type": "string"},
+    "seed": {"type": ["integer", "null"]},
+    "provider": {"type": ["string", "null"]},
+    "current_version": {"type": ["integer", "null"], "minimum": 1},
+    "approved_version": {"type": ["integer", "null"], "minimum": 1},
+    "versions": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+    "history": {"type": "array", "items": {"type": "object"}}
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "APPROVED"}}}, "then": {"properties": {"approved_version": {"type": "integer"}}, "required": ["approved_version"]}}
+  ]
+}

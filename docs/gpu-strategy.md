@@ -103,7 +103,7 @@ Claude cloud ── one request: prompt, references, seed ──► Hugging Face
 
 - **Queue:** the existing rule of one shot at a time is the queue. A local counter refuses a request that would pass the daily limit.
 - **No automatic retry after a job is accepted**, because a retry would use one of the day's runs.
-- **Token:** you create a read-only Hugging Face token and save it under Network secrets in the cloud environment. The network layer adds it, so it is never in chat, code or GitHub.
+- **Token:** you create a Hugging Face token without permissions and save it under Network secrets in the cloud environment. The network layer adds it, so it is never in chat, code or GitHub.
 - **Network:** three sites must be allowed: `huggingface.co` and the addresses of the two Spaces.
 - **Privacy:** prompts and images go to public Spaces run by others. Do not send private photos.
 - **Cost:** free accounts [cannot buy extra time automatically](https://huggingface.co/docs/hub/spaces-zerogpu), so there is no billing risk.
@@ -154,7 +154,7 @@ The architecture, the five statuses and the approval rules stay as they are. Thr
 | Stage | Work | Who |
 |---|---|---|
 | 1 | Approve this plan and choose the character and place | You |
-| 2 | Create a free Hugging Face account and read-only token, and save the token under Network secrets | You |
+| 2 | Create a Hugging Face token and save it under Network secrets: [steps](huggingface.md#create-and-save-the-token) | You |
 | 3 | Approve access to the three sites | You |
 | 4 | Build and test the three additions without using the GPU | Claude |
 | 5 | Runs 1 to 5, stopping after each | Claude, then you |

@@ -22,6 +22,9 @@ concept → script → storyboard → shots (DRAFT)
 | D. Environments | `videolab/library.py` | Places, lighting and reference images |
 | E. Storyboard and shots | `videolab/storyboard.py` | Panels, shot plans and prompts |
 | F. Generation | `videolab/generation.py`, `providers/` | Runs one tool for one shot |
+| Reference images | `videolab/references.py` | Generated character and place pictures, reviewed like shots |
+| Free quota | `videolab/quota.py` | Reserves each run against the daily limits |
+| Uploads | `videolab/privacy.py` | Decides which pictures may leave the project |
 | G. Audio and dialogue | `videolab/audio.py` | Speech for each line |
 | H. Assembly and export | `videolab/assembly.py` | Joins approved clips with FFmpeg |
 | I. Approval and quality | `videolab/approvals.py` | Decisions, file checks and technical warnings |

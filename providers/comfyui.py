@@ -1,7 +1,7 @@
 """Runs an exported ComfyUI workflow on a server you control.
 
 Export with "Save (API Format)". Put these tokens where the values belong:
-{{PROMPT}} {{NEGATIVE}} {{SEED}} {{WIDTH}} {{HEIGHT}} {{FPS}} {{FRAMES}} {{REFERENCE_IMAGE}}
+{{PROMPT}} {{NEGATIVE}} {{SEED}} {{WIDTH}} {{HEIGHT}} {{FPS}} {{FRAMES}} {{REFERENCE_IMAGE}} {{START_IMAGE}}
 """
 import ipaddress
 import json
@@ -36,6 +36,7 @@ def fill(node, values):
 class ComfyUI(Provider):
     kind = "video"
     cost_class = "free"
+    takes_start_image = True
 
     def __init__(self, options=None):
         super().__init__(options)
@@ -98,6 +99,10 @@ class ComfyUI(Provider):
             if not request.reference_images:
                 raise ProviderError("This workflow needs a reference image and the shot has none")
             values["{{REFERENCE_IMAGE}}"] = self._upload(request.reference_images[0])
+        if request.start_image:
+            if "{{START_IMAGE}}" not in json.dumps(workflow):
+                raise ProviderError("This shot starts from a still, but the workflow has no {{START_IMAGE}}")
+            values["{{START_IMAGE}}"] = self._upload(request.start_image)
         body = json.dumps({"prompt": fill(workflow, values)}).encode()
         job = json.loads(self._call("/prompt", body, {"Content-Type": "application/json"}))["prompt_id"]
         item = self._wait(job)

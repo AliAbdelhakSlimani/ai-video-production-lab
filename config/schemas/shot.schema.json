@@ -27,6 +27,8 @@
     "negative_prompt": {"type": "string"},
     "seed": {"type": ["integer", "null"]},
     "provider": {"type": ["string", "null"]},
+    "start_image_from": {"type": ["string", "null"], "description": "Id of a shot whose approved still is this clip's first frame."},
+    "in_final": {"type": "boolean", "description": "False keeps the shot out of the final video, for example a still that only starts a clip."},
     "current_version": {"type": ["integer", "null"], "minimum": 1},
     "approved_version": {"type": ["integer", "null"], "minimum": 1},
     "versions": {"type": "array", "items": {"type": "integer", "minimum": 1}},

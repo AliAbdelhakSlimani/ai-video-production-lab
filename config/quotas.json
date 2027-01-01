@@ -1,0 +1,17 @@
+{
+  "huggingface": {
+    "window_hours": 24,
+    "official": {
+      "gpu_seconds": 300,
+      "source": "https://huggingface.co/docs/hub/spaces-zerogpu",
+      "checked": "2027-01-01",
+      "note": "Free account: 5 GPU minutes a day. Resets exactly 24 hours after the first GPU use. Free accounts cannot buy more."
+    },
+    "unverified": {
+      "runs": 3,
+      "source": "Hugging Face forum thread 175180, staff reply of April 2026",
+      "note": "Hugging Face's own spaces package has a 'ZeroGPU runs limit' error, so a limit exists. The number is not in the official docs."
+    },
+    "assumption": "Each run is counted at the full time the Space reserves, because the docs do not say if reserved or actual seconds are charged."
+  }
+}

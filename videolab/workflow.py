@@ -1,5 +1,11 @@
 """Says what the next step is. It never performs the step."""
-from . import approvals, story
+from . import approvals, references, story
+from .store import read_json
+
+
+def _file(ep, item):
+    folder = ep.version_dir(item["id"], item["current_version"])
+    return folder / read_json(folder / "metadata.json")["file"]
 
 
 def next_step(ep):
@@ -7,7 +13,7 @@ def next_step(ep):
     if waiting:
         s = waiting[0]
         return {"step": "review", "who": "USER", "shot": s["id"], "version": s["current_version"],
-                "file": str(ep.version_dir(s["id"], s["current_version"]) / "clip.mp4"),
+                "file": str(_file(ep, s)),
                 "do": f"Show {s['id']} v{s['current_version']} to the user, ask them to approve or reject it, and stop"}
     if not story.latest(ep, "concept"):
         return {"step": "concept", "who": "agent", "do": "Write a concept and save it"}
@@ -18,6 +24,9 @@ def next_step(ep):
     shots = ep.shots()
     if not shots:
         return {"step": "plan", "who": "agent", "do": "Plan shots from the storyboard"}
+    for r in references.active(ep):
+        if r["status"] in ("REJECTED", "DRAFT"):
+            return {"step": "generate", "who": "agent", "shot": r["id"], "do": f"Generate reference {r['id']} ({r['status']})"}
     for s in shots:
         if s["status"] in ("REJECTED", "DRAFT"):
             return {"step": "generate", "who": "agent", "shot": s["id"], "do": f"Generate {s['id']} ({s['status']})"}

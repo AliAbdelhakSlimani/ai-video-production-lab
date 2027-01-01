@@ -1,4 +1,4 @@
-"""Module F: runs one provider for one shot and always stops at REVIEW_REQUIRED."""
+"""Module F: runs one provider for one shot or reference image and always stops at REVIEW_REQUIRED."""
 import os
 import random
 import shutil
@@ -8,23 +8,24 @@ import uuid
 from providers import registry
 from providers.base import VideoRequest
 
-from . import approvals, audio, storyboard
+from . import approvals, audio, privacy, references, storyboard
 from .errors import ApprovalError, LabError
 from .project import project_config
 from .runtime import event, ffmpeg, log, probe, retry
-from .store import lock, now, read_json, sha256, write_json
-
-STILLS = {".png", ".jpg", ".jpeg", ".webp"}
+from .store import STILLS, lock, now, read_json, sha256, write_json
 
 
 def generate(ep, shot_id, provider_name=None, source=None, source_note=None, keep_video_from=None):
-    """Create the next version of a shot. Older versions are never touched."""
+    """Create the next version of a shot or reference image. Older versions are never touched."""
     config = project_config(ep.root)
     with lock(ep.dir):
-        shot = ep.shot(shot_id)
+        shot = ep.item(shot_id)
+        is_ref = shot_id.startswith("ref-")
         _check_turn(ep, shot)
         name = provider_name or shot.get("provider") or ep.data.get("providers", {}).get("video") \
             or registry.load_config(ep.root)["defaults"]["video"]
+        if is_ref and keep_video_from:
+            raise LabError("Only shots can keep a picture and redo the voice")
         provider = None if keep_video_from else registry.get(ep.root, name, "video")
         if keep_video_from and keep_video_from not in shot["versions"]:
             raise LabError(f"{shot_id} has no version {keep_video_from}")
@@ -33,19 +34,32 @@ def generate(ep, shot_id, provider_name=None, source=None, source_note=None, kee
         shot_media.mkdir(exist_ok=True)
         on_disk = [int(p.name[1:]) for p in shot_media.glob("v[0-9][0-9][0-9]")]
         version = max([0, *shot["versions"], *on_disk]) + 1
-        built = storyboard.build_prompt(ep, shot)
+        built = references.build_prompt(ep, shot) if is_ref else storyboard.build_prompt(ep, shot)
+        start = None if keep_video_from else _start_image(ep, shot)
         seed = shot.get("seed") if shot.get("seed") is not None else random.randrange(2**31)
         f = ep.data["format"]
         request = VideoRequest(
             shot_id=shot_id, version=version, prompt=built["prompt"],
-            negative_prompt=built["negative_prompt"], duration_s=shot["duration_s"],
+            negative_prompt=built["negative_prompt"], duration_s=shot.get("duration_s", 0),
             width=f["width"], height=f["height"], fps=f["fps"], seed=seed,
             reference_images=[str(ep.root / r) for r in built["reference_images"]],
-            source=source, source_note=source_note)
+            source=source, source_note=source_note,
+            start_image=start and start["path"], want="image" if is_ref else "any")
+        outside = provider is not None and provider.cost_class != "free"
+        if provider:
+            _check_fit(shot, provider, name, request)
         staging = shot_media / f".staging-{uuid.uuid4().hex[:8]}"
         staging.mkdir()
         started = now()
         try:
+            voice_dir = staging / "voice"
+            voice_dir.mkdir()
+            # The voice comes first, so a line that is too long fails before any quota is spent.
+            wav, lines = (None, []) if is_ref else audio.make_dialogue(ep, shot, voice_dir, config["retry"])
+            if outside and wav and probe(wav)["duration_s"] > shot["duration_s"] + 0.05:
+                raise LabError("The dialogue lasts longer than the shot. Shorten it or lengthen the shot.")
+            if provider:
+                request.cleared = privacy.clear_for_upload(ep.root, provider.files_to_send(request), name)
             if keep_video_from:
                 raw, details, attempts = _reuse(ep, shot_id, keep_video_from, staging)
                 name = details.pop("provider")
@@ -54,28 +68,41 @@ def generate(ep, shot_id, provider_name=None, source=None, source_note=None, kee
                 raw, details = result.path, result.metadata
                 if not raw.is_file() or raw.parent != staging:
                     raise LabError(f"{name} did not leave a file where it should")
-            voice_dir = staging / "voice"
-            voice_dir.mkdir()
-            wav, lines = audio.make_dialogue(ep, shot, voice_dir, config["retry"])
-            clip = staging / "clip.mp4"
-            _finish(raw, wav, clip, request, config["encode"])
-            check = approvals.technical_check(clip, shot["duration_s"], config["qc"])
-            ffmpeg("-i", str(clip), "-vf",
-                   f"fps=6/{max(check['duration_s'], 0.1):.3f},scale=480:-2,tile=3x2",
-                   "-frames:v", "1", str(staging / "contact.jpg"))
-            meta = {"shot": shot_id, "version": version, "file": "clip.mp4", "sha256": sha256(clip),
-                    "raw_file": raw.name, "provider": name, "provider_details": details, "attempts": attempts,
+            if start and sha256(start["path"]) != start["sha256"]:
+                raise LabError("The approved still changed while the clip was made")
+            if is_ref:
+                clip = raw  # a reference is reviewed and used exactly as it came
+                if raw.suffix.lower() not in STILLS:
+                    raise LabError("The provider returned something other than a picture")
+                check = {**probe(raw), "warnings": []}
+            else:
+                clip = staging / "clip.mp4"
+                _finish(raw, wav, clip, request, config["encode"])
+                check = approvals.technical_check(clip, shot["duration_s"], config["qc"])
+                ffmpeg("-i", str(clip), "-vf",
+                       f"fps=6/{max(check['duration_s'], 0.1):.3f},scale=480:-2,tile=3x2",
+                       "-frames:v", "1", str(staging / "contact.jpg"))
+            check["warnings"] += details.pop("warnings", [])
+            meta = {"shot": shot_id, "version": version, "file": clip.name, "sha256": sha256(clip),
+                    "raw_file": raw.name, "raw_sha256": sha256(raw), "provider": name, "provider_details": details, "attempts": attempts,
                     "started_at": started, "finished_at": now(), "seed": seed,
                     "prompt": request.prompt, "negative_prompt": request.negative_prompt,
                     "reference_images": [{"path": r, "sha256": sha256(ep.root / r)} for r in built["reference_images"]],
-                    "duration_s": shot["duration_s"], "format": f, "dialogue": lines, "check": check}
+                    "start_image": start and {k: v for k, v in start.items() if k != "path"},
+                    "contains_user_media": _has_user_media(ep, shot_id, keep_video_from, name, built, start),
+                    "duration_s": shot.get("duration_s"), "format": f, "dialogue": lines, "check": check}
             write_json(staging / "metadata.json", meta)
             final_dir = ep.version_dir(shot_id, version)
             os.rename(staging, final_dir)  # fails if it exists, so nothing is overwritten
         except Exception as e:
-            shutil.rmtree(staging, ignore_errors=True)  # our own unfinished files only
+            if outside and any(staging.glob("raw.*")):  # quota was spent on this file, so keep it
+                kept = shot_media / staging.name.replace(".staging-", "failed-")
+                staging.rename(kept)
+                log.warning("the file from the failed run is in %s", kept)
+            else:
+                shutil.rmtree(staging, ignore_errors=True)  # our own unfinished files only
             shot["history"].append({"at": now(), "event": "generation_failed", "provider": name, "error": str(e)[:500]})
-            ep.save_shot(shot)
+            ep.save_item(shot)
             event(ep.root, "generation_failed", episode=ep.id, shot=shot_id, provider=name, error=str(e)[:500])
             raise
         for p in final_dir.iterdir():
@@ -94,7 +121,32 @@ def generate(ep, shot_id, provider_name=None, source=None, source_note=None, kee
 def _move(ep, shot, status):
     shot["status"] = status
     shot["history"].append({"at": now(), "event": status.lower(), "status": status, "version": shot["current_version"]})
-    ep.save_shot(shot)
+    ep.save_item(shot)
+
+
+def _start_image(ep, shot):
+    """The approved still that this clip starts from. The provider gets its path and never changes it."""
+    if not shot.get("start_image_from"):
+        return None
+    source = ep.shot(shot["start_image_from"])
+    still = approvals.approved_still(ep, source)
+    return {"path": str(still), "shot": source["id"], "version": source["approved_version"], "sha256": sha256(still)}
+
+
+def _check_fit(shot, provider, name, request):
+    if request.want == "image" and "image" not in provider.makes:
+        raise LabError(f"{name} cannot make reference images")
+    if request.start_image and not provider.takes_start_image:
+        raise LabError(f"{name} cannot start from a still, but {shot['id']} starts from {shot['start_image_from']}")
+
+
+def _has_user_media(ep, shot_id, keep_video_from, name, built, start):
+    """True if this file is the user's own, or was made from one. Such files are not sent out freely."""
+    if keep_video_from:
+        return read_json(ep.version_dir(shot_id, keep_video_from) / "metadata.json").get("contains_user_media", True)
+    known = privacy.known_media(ep.root)
+    return name == "manual_import" or any(privacy.has_user_media(ep.root / r, known) for r in built["reference_images"]) \
+        or bool(start and privacy.has_user_media(start["path"], known))
 
 
 def _check_turn(ep, shot):

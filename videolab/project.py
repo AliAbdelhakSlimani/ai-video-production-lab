@@ -4,7 +4,7 @@ from pathlib import Path
 from .errors import LabError
 from .store import check_slug, now, read_json, validate, write_json
 
-FOLDERS = ("concept", "script", "characters", "environments", "storyboard", "shot_list",
+FOLDERS = ("concept", "script", "characters", "environments", "storyboard", "reference_list", "shot_list",
            "prompts", "generated", "approvals", "audio", "final")
 
 
@@ -34,6 +34,26 @@ class Episode:
     def shots(self):
         items = [validate("shot", read_json(p)) for p in self.path("shot_list").glob("*.json")]
         return sorted(items, key=lambda s: (s["order"], s["id"]))
+
+    # References are reviewed like shots, so both can be handled as items -------
+    def item_path(self, item_id):
+        folder = "reference_list" if check_slug(item_id).startswith("ref-") else "shot_list"
+        return self.path(folder, item_id + ".json")
+
+    def item(self, item_id):
+        if not check_slug(item_id).startswith("ref-"):
+            return self.shot(item_id)
+        p = self.item_path(item_id)
+        if not p.is_file():
+            raise LabError(f"No reference named {item_id} in {self.id}")
+        return validate("reference", read_json(p))
+
+    def save_item(self, item):
+        validate("reference" if item["id"].startswith("ref-") else "shot", item)
+        write_json(self.item_path(item["id"]), item)
+
+    def references(self):
+        return [validate("reference", read_json(p)) for p in sorted(self.path("reference_list").glob("*.json"))]
 
     def version_dir(self, shot_id, version):
         return self.path("generated", shot_id, f"v{version:03d}")
